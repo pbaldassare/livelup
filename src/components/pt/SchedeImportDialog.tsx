@@ -17,6 +17,7 @@ import { executeImportPlan, loadImportContext } from '@/lib/import/schedeImportS
 import { cn } from '@/lib/utils';
 
 const TRACCIATO_URL = '/tracciato-import-schede-livelapp.xlsx';
+const ESEMPIO_URL = '/esempio-import-schede-livelapp.xlsx';
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
 
 type State =
@@ -93,17 +94,25 @@ export function SchedeImportDialog({ open, onOpenChange }: { open: boolean; onOp
         </DialogHeader>
 
         <div className="space-y-4">
-          <a
-            href={TRACCIATO_URL}
-            download
-            className="flex items-center gap-3 rounded-lg border border-border p-3 text-sm hover:bg-muted transition-colors"
-          >
-            <Download className="h-4 w-4 text-primary shrink-0" />
-            <span className="flex-1">
-              <span className="font-medium text-foreground">Scarica il tracciato</span>
-              <span className="block text-xs text-muted-foreground">Istruzioni, campi, valori ammessi, catalogo esercizi ed esempi compilati</span>
-            </span>
-          </a>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {[
+              { href: TRACCIATO_URL, title: 'Tracciato vuoto', sub: 'Da compilare: una riga per esercizio' },
+              { href: ESEMPIO_URL, title: 'Esempio compilato', sub: 'Tutti i protocolli, da usare come riferimento' },
+            ].map((l) => (
+              <a
+                key={l.href}
+                href={l.href}
+                download
+                className="flex items-center gap-3 rounded-lg border border-border p-3 text-sm hover:bg-muted transition-colors"
+              >
+                <Download className="h-4 w-4 text-primary shrink-0" />
+                <span className="flex-1">
+                  <span className="font-medium text-foreground">{l.title}</span>
+                  <span className="block text-xs text-muted-foreground">{l.sub}</span>
+                </span>
+              </a>
+            ))}
+          </div>
 
           <input
             ref={inputRef}
