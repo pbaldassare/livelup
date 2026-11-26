@@ -49,7 +49,8 @@ import {
   ReviewImportedTemplateDialog,
   type ImportedTemplate,
 } from '@/components/pt/ReviewImportedTemplateDialog';
-import { Sliders, Upload, Flame } from 'lucide-react';
+import { Sliders, Upload, Flame, FileSpreadsheet } from 'lucide-react';
+import { SchedeImportDialog } from '@/components/pt/SchedeImportDialog';
 import { usePTRoutes } from '@/hooks/usePTRoutes';
 import {
   TEMPLATE_KINDS,
@@ -142,6 +143,7 @@ export function PTWorkoutsPage({ embedded = false }: { embedded?: boolean } = {}
   const [activeTab, setActiveTab] = useState('templates');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
+  const [isBulkImportOpen, setIsBulkImportOpen] = useState(false);
   const [isImportLoading, setIsImportLoading] = useState(false);
   const [importedData, setImportedData] = useState<ImportedTemplate | null>(null);
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
@@ -710,6 +712,11 @@ export function PTWorkoutsPage({ embedded = false }: { embedded?: boolean } = {}
         <CalendarDays className="h-4 w-4 mr-2" />
         Nuovo Programma
       </Button>
+      <Button variant="outline" onClick={() => setIsBulkImportOpen(true)}>
+        <FileSpreadsheet className="h-4 w-4 mr-2" />
+        Importa da Excel
+      </Button>
+      <SchedeImportDialog open={isBulkImportOpen} onOpenChange={setIsBulkImportOpen} />
       {SHOW_IMPORT_SCHEDA && (
         <Button
           variant="outline"
