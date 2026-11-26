@@ -52,6 +52,7 @@ import {
 } from "./pages/public/PublicInfoPage";
 import InstallPage from "./pages/public/InstallPage";
 import { GroupInviteLandingPage } from "./pages/public/GroupInviteLandingPage";
+import { OAuthConsentPage } from "./pages/auth/OAuthConsentPage";
 import UtenteAppPreviewPage from "./pages/dev/UtenteAppPreviewPage";
 
 // Admin pages
@@ -251,6 +252,7 @@ const App = () => {
               <Route path="/auth/atleta" element={<RedirectAuthAtleta />} />
               <Route path="/install" element={soloSito(<InstallPage />)} />
               <Route path="/g/:token" element={<GroupInviteLandingPage />} />
+              <Route path="/oauth/consent" element={<OAuthConsentPage />} />
               {/* Dev: anteprima localhost app atleta (cornice mobile) */}
               <Route path="/utente" element={soloSito(<UtenteAppPreviewPage />)} />
               

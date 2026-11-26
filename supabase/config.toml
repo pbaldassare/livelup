@@ -46,3 +46,8 @@ verify_jwt = false
 
 [functions.create-pt-checkout]
 verify_jwt = true
+
+# MCP server for PTs: token checked inside the function (401 must carry
+# WWW-Authenticate, and the .well-known metadata must be public).
+[functions.mcp]
+verify_jwt = false

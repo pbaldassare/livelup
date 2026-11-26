@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { getHomeRoute, getRoleLabel, type AppRole } from '@/types/roles';
 import { isGroupInvitePath, peekPendingGroupInvite } from '@/lib/groupInvite';
+import { isOAuthConsentPath } from '@/lib/oauthConsent';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -127,7 +128,8 @@ export function AuthPage() {
       const nextParam = searchParams.get('next');
       const invitePath =
         (pendingInvite ? `/g/${pendingInvite}` : null) ||
-        (isGroupInvitePath(nextParam) ? nextParam : null);
+        (isGroupInvitePath(nextParam) ? nextParam : null) ||
+        (isOAuthConsentPath(nextParam) ? nextParam : null);
       // New login / already-authenticated visit to /auth → role home.
       // Do not restore location.state.from, generic ?next=, or last-path.
       const target = invitePath || getHomeRoute(role);
