@@ -171,7 +171,7 @@ async function handleCallback(url: URL) {
   const code = url.searchParams.get('code')
   const stateRaw = url.searchParams.get('state')
   const err = url.searchParams.get('error')
-  const appOrigin = Deno.env.get('APP_ORIGIN') || 'https://livelapp.iaconnect.it'
+  const appOrigin = Deno.env.get('APP_ORIGIN') || 'https://livelup.pages.dev'
 
   let returnTo = '/pt/calendar/appuntamenti'
   if (stateRaw) {

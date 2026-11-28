@@ -16,4 +16,4 @@ Demo account: atleta@demo.it (credentials in the fields above), linked to a demo
 
 Location is requested only when the user searches for trainers, events or groups nearby. Camera, photo library and microphone are requested only when the user chooses to upload a photo or a video.
 
-Athletes can delete their account in the app: Settings > Elimina account. Anyone can also request deletion at https://livelapp.iaconnect.it/elimina-account
+Athletes can delete their account in the app: Settings > Elimina account. Anyone can also request deletion at https://livelup.pages.dev/elimina-account

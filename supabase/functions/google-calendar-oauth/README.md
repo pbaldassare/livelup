@@ -9,7 +9,7 @@ Edge Function for PT Google Calendar OAuth (connect / disconnect / status / call
 | `GOOGLE_CLIENT_ID` | ✅ | OAuth 2.0 Client ID (Google Cloud Console → APIs & Services → Credentials) |
 | `GOOGLE_CLIENT_SECRET` | ✅ | OAuth 2.0 Client Secret |
 | `GOOGLE_REDIRECT_URI` | optional | Defaults to `{SUPABASE_URL}/functions/v1/google-calendar-oauth?action=callback` |
-| `APP_ORIGIN` | optional | Post-OAuth redirect origin. Default: `https://livelapp.iaconnect.it` |
+| `APP_ORIGIN` | optional | Post-OAuth redirect origin. Default: `https://livelup.pages.dev` |
 
 Also available automatically: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
 
@@ -23,7 +23,7 @@ Also available automatically: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SER
 https://kxgaqnksylntokyrpaxp.supabase.co/functions/v1/google-calendar-oauth?action=callback
 ```
 
-4. Authorized JavaScript origins (if prompted): your app origins (`https://livelapp.iaconnect.it`, `https://livelup.pages.dev`, altri domini di preview).
+4. Authorized JavaScript origins (if prompted): your app origins (`https://livelup.pages.dev`, altri domini di preview).
 
 ## JWT
 

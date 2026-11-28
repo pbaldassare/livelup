@@ -2,7 +2,7 @@
 
 **Prodotto:** LIVELLAPP  
 **Ambito:** piattaforma digitale per Personal Trainer, Atleti e Amministrazione  
-**Ambiente di riferimento:** https://livelapp.iaconnect.it  
+**Ambiente di riferimento:** https://livelup.pages.dev  
 **Data:** 20 luglio 2026
 
 ---

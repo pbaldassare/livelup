@@ -2,9 +2,8 @@
  * Origine dei link pubblici (invito atleta, email auth) che oggi serve
  * il frontend di GitHub `main`.
  *
- * `livelapp.iaconnect.it` punta ancora al CDN Lovable (bundle vecchio):
- * i link atleta devono usare Cloudflare Pages finché il DNS custom
- * non è attaccato al progetto `livelup`.
+ * Unico dominio di produzione: Cloudflare Pages. `livelapp.iaconnect.it`
+ * (vecchio hosting Lovable) è dismesso: chi ci arriva viene riportato qui.
  */
 export const PUBLIC_APP_ORIGIN = 'https://livelup.pages.dev'
 

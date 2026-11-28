@@ -152,7 +152,7 @@ Secret da reimpostare (`supabase secrets set NOME=valore`):
 | `RESEND_API_KEY` | invariato |
 | `RESEND_FROM_EMAIL` | invariato |
 | `SEND_EMAIL_HOOK_SECRET` | **rigenerare** e riallineare all'hook (passo 8) |
-| `SITE_URL` | `https://livelapp.iaconnect.it` |
+| `SITE_URL` | `https://livelup.pages.dev` |
 | `APP_ORIGIN` | idem |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | invariati |
 | `GOOGLE_REDIRECT_URI` | **nuovo**: `https://NUOVOREF.supabase.co/functions/v1/google-calendar-oauth` |
@@ -163,8 +163,8 @@ Secret da reimpostare (`supabase secrets set NOME=valore`):
 
 Da replicare nel nuovo progetto (Authentication → settings):
 
-1. **Site URL**: `https://livelapp.iaconnect.it`; **Redirect URLs**: aggiungi
-   `https://livelapp.iaconnect.it/**`, l'eventuale dominio di preview e `http://localhost:8080/**`.
+1. **Site URL**: `https://livelup.pages.dev`; **Redirect URLs**: aggiungi
+   `https://livelup.pages.dev/**`, l'eventuale dominio di preview e `http://localhost:8080/**`.
 2. **Email confirmation attiva** (`auto_confirm_email = false`).
 3. **Auth Hook "Send Email"** → URI `https://NUOVOREF.supabase.co/functions/v1/auth-send-email`,
    secret = `SEND_EMAIL_HOOK_SECRET`.

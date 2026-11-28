@@ -98,7 +98,7 @@ serve(async (req) => {
       }
     }
 
-    const site = (Deno.env.get('SITE_URL') || 'https://livelapp.iaconnect.it').replace(/\/$/, '')
+    const site = (Deno.env.get('SITE_URL') || 'https://livelup.pages.dev').replace(/\/$/, '')
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
       customer: customerId,

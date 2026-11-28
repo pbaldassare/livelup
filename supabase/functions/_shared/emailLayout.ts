@@ -7,7 +7,7 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;')
 }
 
-/** Frontend reale su Cloudflare Pages (iaconnect è ancora Lovable). */
+/** Unico frontend di produzione: Cloudflare Pages. */
 const DEFAULT_APP_ORIGIN = 'https://livelup.pages.dev'
 const LOGO_URL = `${DEFAULT_APP_ORIGIN}/livelapp-icon.png`
 const BRAND_RED = '#E73235'

@@ -486,7 +486,6 @@ Supabase Secrets (Edge Functions):
 - **Repo**: https://github.com/pbaldassare/elevate-roles-hub.git
 - **Production frontend (Cloudflare Pages)**: https://livelup.pages.dev
 - **Database (only one)**: `kxgaqnksylntokyrpaxp` — https://kxgaqnksylntokyrpaxp.supabase.co. The old `uiowzycolsmgcsvihmhy` is no longer used.
-- **Custom domain**: https://livelapp.iaconnect.it
 - **Branch**: `main`. Migrations are not applied automatically on push.
 
 ### Local dev
@@ -553,3 +552,4 @@ _Last updated: 2026-11-06 — Workout timers: haptic + beep at 5s/3s/1s (`useTim
 _Last updated: 2026-11-06 — Search/list perf: batched PT profiles + course list lighter query + debounced exercise search (`useDebouncedValue`; vedi `CLAUDE.md` §15)._
 _Last updated: 2026-11-26 — Server MCP per PT (Edge Function `mcp` + OAuth 2.1 Supabase, consenso `/oauth/consent`; vedi `CLAUDE.md` §15)._
 _Last updated: 2026-11-26 — Import massivo schede da Excel (`SchedeImportDialog`, `src/lib/import/`; vedi `CLAUDE.md` §15)._
+_Last updated: 2026-11-28 — dismesso livelapp.iaconnect.it: unico dominio livelup.pages.dev (vedi `CLAUDE.md` §15)._

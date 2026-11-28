@@ -128,7 +128,7 @@ Android, su fondo nero.
   override --time 9:41`); le tavole le genera `node scripts/app-store-assets.mjs`.
 - **Note per la revisione:** testo in `store-assets/app-store/note-revisione.txt`
   (la password dell'account demo non va scritta nel repository).
-- **URL:** il sito risponde su `livelapp.iaconnect.it` (privacy, contatti,
+- **URL:** il sito risponde su `livelup.pages.dev` (privacy, contatti,
   elimina account); `livelapp.it` al 16/10/2026 dava errore SSL.
 - **Prima versione:** 1.0 (1) inviata in revisione il 16/10/2026, rilascio
   manuale, età 18+, gratuita, operatore commerciale ai sensi del DSA.
