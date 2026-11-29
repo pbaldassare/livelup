@@ -35,6 +35,8 @@ export type CreateAthleteResult = {
   lastName: string;
   emailSent?: boolean;
   emailStatus?: string;
+  /** Present only when the welcome email could not be sent. */
+  temporaryPassword?: string;
 };
 
 export async function findAtletaByEmail(email: string): Promise<AtletaLookupResult> {
@@ -156,5 +158,6 @@ export async function createAndConnectAtleta(
     ...data.user,
     emailSent: data.emailSent,
     emailStatus: data.emailStatus,
+    temporaryPassword: data.temporaryPassword,
   };
 }

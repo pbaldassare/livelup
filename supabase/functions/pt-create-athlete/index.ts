@@ -1,7 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import {
-  DEFAULT_ATHLETE_PASSWORD,
+  generateTemporaryPassword,
   sendAthleteWelcomeEmail,
 } from '../_shared/athleteWelcomeEmail.ts'
 
@@ -157,9 +157,10 @@ serve(async (req) => {
     }
 
     
+    const temporaryPassword = generateTemporaryPassword()
     const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
       email: normalizedEmail,
-      password: DEFAULT_ATHLETE_PASSWORD,
+      password: temporaryPassword,
       email_confirm: true,
       user_metadata: { role: 'atleta' },
     })
@@ -400,7 +401,7 @@ serve(async (req) => {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       ptName,
-      temporaryPassword: DEFAULT_ATHLETE_PASSWORD,
+      temporaryPassword,
     })
 
     return new Response(
@@ -408,6 +409,8 @@ serve(async (req) => {
         success: true,
         emailSent: emailResult.sent,
         emailStatus: emailResult.sent ? 'sent' : emailResult.reason || 'pending',
+        // Only when the email did not go out, so the PT can hand it over; the MCP tool never forwards it.
+        ...(emailResult.sent ? {} : { temporaryPassword }),
         user: {
           id: newUserId,
           email: normalizedEmail,

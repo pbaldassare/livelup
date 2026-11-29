@@ -174,10 +174,13 @@ export function AddAthleteDialog({ open, onOpenChange, defaultTab = 'link' }: Pr
     onSuccess: (created) => {
       invalidateAthleteLists(queryClient, user?.id);
       const emailDescription = created.emailSent
-        ? "Riceverà un'email con la password temporanea Leone123! — chiedigli di cambiarla subito."
-        : "Account creato e collegato. L'email di benvenuto verrà inviata appena il servizio email è attivo.";
+        ? "Riceverà un'email con la sua password temporanea: chiedigli di cambiarla al primo accesso."
+        : created.temporaryPassword
+          ? `L'email non è partita: comunica tu all'atleta la sua password temporanea ${created.temporaryPassword} e chiedigli di cambiarla al primo accesso.`
+          : "Account creato e collegato. L'email di benvenuto verrà inviata appena il servizio email è attivo.";
       toast.success(`${created.firstName} ${created.lastName} aggiunto tra i tuoi atleti attivi`, {
         description: emailDescription,
+        duration: created.emailSent ? undefined : 30000,
       });
       handleOpenChange(false);
     },
@@ -496,7 +499,7 @@ export function AddAthleteDialog({ open, onOpenChange, defaultTab = 'link' }: Pr
             </div>
 
             <p className="text-xs text-muted-foreground rounded-md border border-dashed p-3">
-              Verrà creato un account con password temporanea <strong>Leone123!</strong>, inviata via email.
+              Verrà creato un account con una password temporanea personale, inviata via email.
               L&apos;atleta comparirà subito tra i tuoi atleti attivi: chiedigli di cambiare la password al primo accesso.
             </p>
 
