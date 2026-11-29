@@ -4,11 +4,13 @@ import { McpServer } from 'npm:@modelcontextprotocol/sdk@1.25.3/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from 'npm:@modelcontextprotocol/sdk@1.25.3/server/webStandardStreamableHttp.js'
 import { z } from 'npm:zod@^4.1.13'
 import { jwtClientId, parseBearer, protectedResourceMetadata, wwwAuthenticate } from './auth.ts'
+import { registerAthleteTools } from './athleteTools.ts'
 import { READ, registerCatalogTools, type Ctx } from './catalogTools.ts'
 
 // =====================================================
 // LIVELAPP MCP SERVER (Personal Trainer)
-// Lettura: atleti, allenamenti, progressi, agenda, catalogo. Scrittura (solo catalogo, opt-in del PT): catalogTools.ts.
+// Lettura: atleti, allenamenti, progressi, agenda, catalogo. Scrittura (opt-in del PT): catalogo in
+// catalogTools.ts, assegnazioni e atleti in athleteTools.ts.
 // URL: https://<ref>.supabase.co/functions/v1/mcp — trasporto Streamable HTTP, stateless.
 // Auth: OAuth 2.1 di Supabase Auth (Authentication > OAuth Server). Ogni query gira con il
 // token dell'utente, quindi valgono le stesse policy RLS dell'app. Niente service_role.
@@ -103,7 +105,7 @@ const uuid = z.string().uuid()
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato data: AAAA-MM-GG')
 
 function buildServer(ctx: Ctx) {
-  const server = new McpServer({ name: 'livelapp', version: '0.2.0' })
+  const server = new McpServer({ name: 'livelapp', version: '0.3.0' })
   const { db, ptId } = ctx
 
   const run =
@@ -112,7 +114,8 @@ function buildServer(ctx: Ctx) {
       try {
         return ok(await fn(args))
       } catch (e) {
-        return fail(e instanceof Error ? e.message : String(e))
+        // The site's code also throws plain PostgREST error objects: read their message too.
+        return fail((e as { message?: string } | null)?.message || String(e))
       }
     }
 
@@ -331,6 +334,7 @@ function buildServer(ctx: Ctx) {
   )
 
   registerCatalogTools(server, ctx, run)
+  registerAthleteTools(server, ctx, run, assertMyAthlete)
   return server
 }
 

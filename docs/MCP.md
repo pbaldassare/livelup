@@ -1,6 +1,6 @@
 # Livelapp MCP — collegare un assistente IA (Personal Trainer)
 
-Il server MCP di Livelapp permette a un Personal Trainer di chiedere a un assistente IA (Claude, ChatGPT, Gemini, Copilot, Cursor…) informazioni sui propri atleti e sul proprio catalogo (esercizi, schede, programmi). Di base è in **sola lettura**; se il PT lo attiva, l'IA può anche creare e modificare esercizi, schede e programmi. Non può mai assegnare allenamenti né contattare gli atleti.
+Il server MCP di Livelapp permette a un Personal Trainer di chiedere a un assistente IA (Claude, ChatGPT, Gemini, Copilot, Cursor…) informazioni sui propri atleti e sul proprio catalogo (esercizi, schede, programmi). Di base è in **sola lettura**. Se il PT lo attiva, l'IA può anche modificare il catalogo, assegnare allenamenti e gestire gli atleti: l'elenco preciso è in [Modifiche](#modifiche-solo-se-il-pt-le-attiva).
 
 ## In breve
 
@@ -21,7 +21,7 @@ Il server MCP di Livelapp permette a un Personal Trainer di chiedere a un assist
 
 1. Aggiungi il connettore nell'IA con l'URL del server.
 2. L'IA apre il browser sulla pagina di accesso di Livelapp (https://livelup.pages.dev): accedi con email e password del tuo account PT.
-3. Compare la pagina **"Autorizzi …?"** con l'elenco di cosa potrà leggere l'IA: premi **Autorizza**.
+3. Compare la pagina **"Autorizzi …?"** con l'elenco di cosa potrà leggere l'IA e se potrà anche modificare: premi **Autorizza**.
 4. Torni all'IA, già collegata. Il collegamento resta attivo finché non lo rimuovi.
 
 ## Istruzioni per ogni assistente
@@ -77,10 +77,13 @@ Poi `/mcp auth livelapp`.
 | `elenca_schede` | Le schede del PT con livello, ruolo e numero di esercizi |
 | `dettaglio_scheda` | Una scheda con blocchi ed esercizi prescritti |
 | `elenca_programmi` | I programmi del PT con le schede che li compongono |
+| `elenca_categorie_atleta` | Le categorie cliente del PT (In presenza, Online, Mix e personalizzate) |
 
 ### Modifiche (solo se il PT le attiva)
 
-In Livelapp: **Impostazioni → Visibilità → "Assistenti IA: permetti modifiche"**, poi **Salva**. Spento (default) gli strumenti qui sotto rispondono "Scrittura non attiva". Si può spegnere in qualsiasi momento: vale subito, senza ricollegare l'IA.
+In Livelapp: **Impostazioni → Visibilità → "Assistenti IA: permetti modifiche"**, poi **Salva**. Spento (default) gli strumenti qui sotto rispondono "Scrittura non attiva". Si può spegnere in qualsiasi momento: vale subito, senza ricollegare l'IA. L'interruttore è uno solo e vale per tutti e tre i gruppi.
+
+**Catalogo** (non tocca gli atleti)
 
 | Strumento | Cosa fa |
 |---|---|
@@ -91,12 +94,32 @@ In Livelapp: **Impostazioni → Visibilità → "Assistenti IA: permetti modific
 | `modifica_scheda` | Cambia i dati di una scheda o ne sostituisce l'elenco esercizi |
 | `crea_programma` | Crea un programma di più settimane, ricorrente o giorno per giorno |
 
-Limiti voluti:
-- Nessuno strumento tocca gli atleti: niente assegnazioni, notifiche o email.
-- Niente protocolli avanzati (EMOM, AMRAP, superset…): si impostano dall'app. Una scheda che li contiene non può avere l'elenco esercizi sostituito dall'IA.
-- Niente doppioni: stesso nome di un esercizio, scheda o programma già del PT → l'IA riceve l'ID di quello esistente.
-- Gli esercizi creati dall'IA restano privati. Video solo come link `https://`.
-- Ogni modifica è registrata in `audit_logs` (azione `mcp.<strumento>`, con il `client_id` dell'assistente).
+**Assegnazioni** (l'atleta le vede nella sua app)
+
+| Strumento | Cosa fa |
+|---|---|
+| `assegna_scheda` | Assegna una scheda principale a un atleta: un allenamento programmato per ogni data indicata, con scadenza e note facoltative |
+| `assegna_programma` | Assegna un programma da una data di inizio. Ricorrente: crea la prima settimana, le successive le genera l'app. Giorno per giorno: deve iniziare di lunedì |
+| `modifica_allenamento_assegnato` | Cambia titolo o note di un allenamento assegnato. Non sposta la data: si annulla e si riassegna |
+| `annulla_assegnazione` | Toglie un allenamento assegnato, solo se non è completato e l'atleta non ha ancora registrato serie |
+
+**Atleti**
+
+| Strumento | Cosa fa |
+|---|---|
+| `crea_atleta` | Crea l'account di un nuovo atleta e lo collega al PT. L'atleta riceve l'email di benvenuto con le credenziali. Vale il limite di atleti del piano |
+| `invita_atleta` | Manda la richiesta di collegamento a un atleta già iscritto, cercandolo per email |
+| `aggiorna_atleta` | Cambia la categoria cliente, oppure mette in pausa o riattiva il coaching (solo il PT titolare) |
+| `aggiungi_nota_atleta` | Aggiunge una nota sull'atleta, privata o condivisa con lui |
+
+Regole:
+- **Stessa logica dell'app.** Assegnazioni e atleti usano il codice del sito (`src/lib/api`), con il token del PT: stessi controlli, stessi limiti, stesse policy del database.
+- **Conferma.** Gli strumenti che arrivano all'atleta (assegnazioni, creazione, invito) e quelli che cancellano sono marcati perché l'assistente chieda conferma al PT prima di eseguirli. La conferma la mostra l'assistente: Livelapp non può imporla.
+- **Cosa l'IA non fa mai:** chiudere il rapporto con un atleta, cederlo o gestire i collaboratori; registrare serie o completare allenamenti; cancellare allenamenti con serie già registrate; messaggi, pagamenti, coupon, eventi, nutrizione, corsi.
+- **Schede:** niente protocolli avanzati (EMOM, AMRAP, superset…), si impostano dall'app. Una scheda che li contiene può essere assegnata, ma l'IA non può sostituirne l'elenco esercizi.
+- **Niente doppioni:** stesso nome di un esercizio, scheda o programma già del PT → l'IA riceve l'ID di quello esistente. Un programma già assegnato a un atleta non si riassegna.
+- **Riservatezza:** gli esercizi creati dall'IA restano privati, i video sono solo link `https://`, la password provvisoria di un nuovo atleta non passa mai dall'IA.
+- **Registro:** ogni modifica finisce in `audit_logs` (azione `mcp.<strumento>`, con il `client_id` dell'assistente).
 
 ### Domande di esempio
 - "Elenca i miei atleti."
@@ -108,6 +131,8 @@ Limiti voluti:
 - "Che schede ho per le gambe?"
 - Con le modifiche attive: "Crea una scheda Core da 5 esercizi, 3 serie da 30 secondi, recupero 45 secondi."
 - Con le modifiche attive: "Crea un programma di 4 settimane, lunedì-mercoledì-venerdì, che alterna le schede Spinta e Tirata."
+- Con le modifiche attive: "Assegna la scheda Core a Marco per lunedì e giovedì della prossima settimana."
+- Con le modifiche attive: "Aggiungi a Giulia una nota privata: dolore alla spalla destra, evitare le spinte sopra la testa."
 
 ## Revocare l'accesso
 - Dal lato del PT: rimuovi il connettore Livelapp dall'IA.
@@ -124,9 +149,12 @@ Limiti voluti:
 | "Token non valido o scaduto" | Ricollega il connettore: l'IA ripeterà il login. |
 | "Scrittura non attiva" | Attiva "Assistenti IA: permetti modifiche" in Impostazioni → Visibilità e premi Salva. |
 | "Hai già … con questo nome" | Esiste già: usa quello indicato o scegli un altro nome. |
+| "Hai raggiunto il limite del tuo piano" | Il piano del PT non permette altri atleti: si aggiorna da Pagamenti. |
+| "Un programma giorno per giorno deve iniziare di lunedì" | Scegli un lunedì come data di inizio. |
+| "L'atleta ha già registrato delle serie" | L'IA non cancella lavoro già fatto: annulla l'allenamento dall'app. |
 
 ## Privacy
-I dati letti dall'IA (compresi infortuni e note di salute degli atleti) vengono inviati al fornitore dell'assistente scelto dal PT (Anthropic, OpenAI, Google…). Va indicato nella privacy policy di Livelapp e, dove serve, raccolto il consenso degli atleti.
+I dati letti dall'IA (compresi infortuni e note di salute degli atleti) e quelli che il PT le detta (per esempio nome ed email di un nuovo atleta) vengono inviati al fornitore dell'assistente scelto dal PT (Anthropic, OpenAI, Google…). Va indicato nella privacy policy di Livelapp e, dove serve, raccolto il consenso degli atleti.
 
 ## Per gli amministratori e gli sviluppatori
 
@@ -135,13 +163,14 @@ I dati letti dall'IA (compresi infortuni e note di salute degli atleti) vengono 
 - **Login:** OAuth 2.1 di Supabase Auth — https://supabase.com/dashboard/project/kxgaqnksylntokyrpaxp/auth/oauth-server: server attivo, Authorization Path `/oauth/consent`, registrazione dinamica dei client attiva.
 - **Dominio:** Site URL https://livelup.pages.dev (unico dominio di produzione; `livelapp.iaconnect.it` è dismesso) — https://supabase.com/dashboard/project/kxgaqnksylntokyrpaxp/auth/url-configuration
 - **Pagina di consenso:** `src/pages/auth/OAuthConsentPage.tsx`, rotta `/oauth/consent`. Mostra se le modifiche sono attive.
-- **Scrittura:** `supabase/functions/mcp/catalogTools.ts` (strumenti) e `catalog.ts` (regole pure, testate in `src/lib/__tests__/mcpCatalog.test.ts`). Opt-in in `pt_profiles.mcp_write_enabled`; registro in `audit_logs`. Migration `20261129100000_mcp_write_optin_audit.sql`.
+- **Scrittura:** opt-in in `pt_profiles.mcp_write_enabled`, registro in `audit_logs` (migration `20261129100000_mcp_write_optin_audit.sql`). Catalogo: `catalogTools.ts` + `catalog.ts` (regole pure, test in `src/lib/__tests__/mcpCatalog.test.ts`). Assegnazioni e atleti: `athleteTools.ts`.
+- **Codice del sito dentro la funzione:** `athleteTools.ts` non riscrive la logica di assegnazione e gestione atleti: usa le funzioni di `src/lib/api` elencate in `appEntry.ts`. `scripts/build-mcp-app.mjs` le impacchetta in `app.gen.js` (generato, fuori da git) e `makeApp(client)` le lega al client Supabase della singola richiesta. Se cambia `src/lib/api`, basta ripubblicare la funzione. Test in `src/lib/__tests__/mcpApp.test.ts`.
 - **Discovery OAuth:** https://kxgaqnksylntokyrpaxp.supabase.co/.well-known/oauth-authorization-server/auth/v1
 - **Metadati del server MCP:** https://kxgaqnksylntokyrpaxp.supabase.co/functions/v1/mcp/.well-known/oauth-protected-resource
 - **Codice:** https://github.com/pbaldassare/livelup (questo file: `docs/MCP.md`)
 
 ### Operazioni
-- Deploy: `supabase functions deploy mcp --no-verify-jwt`
+- Deploy: `npm run deploy:mcp` (rigenera `app.gen.js`, poi `supabase functions deploy mcp --no-verify-jwt`). Non usare il solo comando `supabase`: pubblicherebbe un `app.gen.js` vecchio o mancante.
 - Log della funzione: https://supabase.com/dashboard/project/kxgaqnksylntokyrpaxp/functions/mcp/logs
 - Test: `npx -y @modelcontextprotocol/inspector` con l'URL del server.
 
@@ -149,5 +178,6 @@ I dati letti dall'IA (compresi infortuni e note di salute degli atleti) vengono 
 - Prova completa con un account PT reale (Claude o ChatGPT).
 - Privacy policy aggiornata per l'invio di dati sanitari a servizi IA.
 - Token limitato: oggi il token dato all'IA ha gli stessi permessi del PT se usato direttamente su Supabase, saltando opt-in e registro del server MCP (può anche accendere da solo `mcp_write_enabled`); limitarlo con policy RLS sul `client_id` dei token OAuth.
-- Fasi successive della scrittura: assegnazioni (schede e programmi agli atleti), poi atleti (creazione, inviti, note). Protocolli avanzati nelle schede: serve condividere con la funzione la logica di `src/lib/protocols/`.
+- Protocolli avanzati nelle schede create dall'IA: serve portare nella funzione anche la logica di `src/lib/protocols/` (oggi legata alle icone dell'interfaccia).
+- Notifiche di assegnazione: la funzione inserisce la stessa riga `notifications` del sito, ma la policy attuale permette a un utente di inserire solo notifiche per sé. Da verificare se all'atleta arrivano (vale anche per le assegnazioni fatte dal sito).
 - Eliminare il client OAuth di prova "Verifica MCP Claude (test)" da Authentication → OAuth Server.

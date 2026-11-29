@@ -128,3 +128,13 @@ export function programRows(p: ProgrammaInput, ptUserId: string) {
     })),
   }
 }
+
+/** "AAAA-MM-GG" → Date at local midnight (what the app's assignment code expects); rejects impossible dates. */
+export function giorno(s: string): Date {
+  const [y, m, d] = s.split('-').map(Number)
+  const date = new Date(y, m - 1, d)
+  if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) {
+    throw new Error(`Data non valida: ${s}.`)
+  }
+  return date
+}

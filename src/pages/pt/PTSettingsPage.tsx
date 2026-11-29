@@ -843,7 +843,7 @@ export function PTSettingsPage({ embedded = false }: { embedded?: boolean } = {}
               <div className="flex items-center justify-between gap-4">
                 <div className="space-y-0.5">
                   <Label htmlFor="mcp-write">Assistenti IA: permetti modifiche</Label>
-                  <p className="text-sm text-muted-foreground">Spento: l'assistente può solo leggere. Acceso: può anche creare e modificare i tuoi esercizi, schede e programmi. Non può assegnare allenamenti né contattare gli atleti.</p>
+                  <p className="text-sm text-muted-foreground">Spento: l'assistente può solo leggere. Acceso: può anche modificare esercizi, schede e programmi, assegnare allenamenti e gestire i tuoi atleti (crearli, invitarli, aggiungere note).</p>
                 </div>
                 <Switch id="mcp-write" checked={formData.mcp_write_enabled ?? false} onCheckedChange={(checked) => setFormData({ ...formData, mcp_write_enabled: checked })} />
               </div>

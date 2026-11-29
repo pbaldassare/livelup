@@ -47,3 +47,6 @@ scripts/migrate/dumps/
 android/keystore.properties
 # Chiavi APNs di Apple (AuthKey_*.p8): stanno nel gestore password, mai qui.
 *.p8
+
+# Bundle del data layer per la Edge Function mcp (npm run build:mcp)
+supabase/functions/mcp/app.gen.js

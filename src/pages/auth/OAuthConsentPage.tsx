@@ -127,7 +127,7 @@ export function OAuthConsentPage() {
             </ul>
             <p className="font-medium text-foreground">
               {canWrite
-                ? 'Potrà anche creare e modificare i tuoi esercizi, schede e programmi: lo hai attivato in Impostazioni → Visibilità.'
+                ? 'Potrà anche modificare esercizi, schede e programmi, assegnare allenamenti e gestire i tuoi atleti: lo hai attivato in Impostazioni → Visibilità.'
                 : "Sola lettura: non potrà modificare nulla. Per permettere le modifiche attiva l'opzione in Impostazioni → Visibilità."}
             </p>
             <p className="text-muted-foreground">

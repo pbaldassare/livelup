@@ -16,7 +16,8 @@ import {
 // =====================================================
 // Catalogo del PT via MCP: archivio esercizi, schede, programmi.
 // Lettura sempre; scrittura solo se il PT l'ha attivata (pt_profiles.mcp_write_enabled)
-// e sempre registrata in audit_logs. Nessun atleta viene toccato da questi strumenti.
+// e sempre registrata in audit_logs. Nessun atleta viene toccato da questi strumenti
+// (assegnazioni e atleti: athleteTools.ts).
 // =====================================================
 
 export type Ctx = { db: SupabaseClient; ptId: string; clientId: string | null }
@@ -24,8 +25,8 @@ type ToolResult = { content: Array<{ type: 'text'; text: string }>; isError?: bo
 export type Run = <A>(fn: (args: A) => Promise<unknown>) => (args: A) => Promise<ToolResult>
 
 export const READ = { readOnlyHint: true }
-const WRITE = { readOnlyHint: false, destructiveHint: false }
-const DELETE = { readOnlyHint: false, destructiveHint: true }
+export const WRITE = { readOnlyHint: false, destructiveHint: false }
+export const DELETE = { readOnlyHint: false, destructiveHint: true }
 
 const WRITE_OFF =
   'Scrittura non attiva. Il PT deve attivarla in Livelapp: Impostazioni → Visibilità → "Assistenti IA: permetti modifiche".'
@@ -64,26 +65,24 @@ const campiScheda = {
 }
 
 type Res<T> = { data: T; error: { message: string } | null }
-function must<T>(r: Res<T>): T {
+export function must<T>(r: Res<T>): T {
   if (r.error) throw new Error(r.error.message)
   return r.data
 }
 /** For `.single()` writes: the row, never null. */
-function one<T>(r: Res<T>): NonNullable<T> {
+export function one<T>(r: Res<T>): NonNullable<T> {
   const row = must(r)
   if (!row) throw new Error('Operazione non riuscita: nessuna riga restituita.')
   return row
 }
 /** Drops undefined values, so an update touches only the fields the caller sent. */
-function defined(o: Record<string, unknown>) {
+export function defined(o: Record<string, unknown>) {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))
 }
 
-export function registerCatalogTools(server: McpServer, ctx: Ctx, run: Run) {
-  const { db, ptId } = ctx
-
-  /** Write tool: opt-in check before, audit row after. `fn` returns at least the id it touched. */
-  const write = <A,>(tool: string, resource: string, fn: (args: A) => Promise<{ id: string }>) =>
+/** Write tool: opt-in check before, audit row after. `fn` returns at least the id it touched. */
+export function writeGate({ db, ptId, clientId }: Ctx, run: Run) {
+  return <A,>(tool: string, resource: string, fn: (args: A) => Promise<{ id: string }>) =>
     run(async (args: A) => {
       const pt = must(await db.from('pt_profiles').select('mcp_write_enabled').eq('user_id', ptId).maybeSingle())
       if (!pt?.mcp_write_enabled) throw new Error(WRITE_OFF)
@@ -93,11 +92,16 @@ export function registerCatalogTools(server: McpServer, ctx: Ctx, run: Run) {
         action: `mcp.${tool}`,
         resource,
         resource_id: result.id,
-        details: { client_id: ctx.clientId },
+        details: { client_id: clientId },
       })
       if (error) console.error(`audit_logs mcp.${tool}: ${error.message}`)
       return result
     })
+}
+
+export function registerCatalogTools(server: McpServer, ctx: Ctx, run: Run) {
+  const { db, ptId } = ctx
+  const write = writeGate(ctx, run)
 
   /** Refuses a second own row with the same name (case-insensitive), pointing at the existing one. */
   async function assertNewName(table: string, column: string, owner: string, value: string, what: string) {
