@@ -3189,6 +3189,7 @@ export type Database = {
           location_lat: number | null
           location_lng: number | null
           max_athletes: number | null
+          mcp_write_enabled: boolean
           method_description: string | null
           offers_in_person: boolean | null
           offers_online: boolean | null
@@ -3223,6 +3224,7 @@ export type Database = {
           location_lat?: number | null
           location_lng?: number | null
           max_athletes?: number | null
+          mcp_write_enabled?: boolean
           method_description?: string | null
           offers_in_person?: boolean | null
           offers_online?: boolean | null
@@ -3257,6 +3259,7 @@ export type Database = {
           location_lat?: number | null
           location_lng?: number | null
           max_athletes?: number | null
+          mcp_write_enabled?: boolean
           method_description?: string | null
           offers_in_person?: boolean | null
           offers_online?: boolean | null

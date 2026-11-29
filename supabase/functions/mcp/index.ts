@@ -1,12 +1,14 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
-import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2'
 import { McpServer } from 'npm:@modelcontextprotocol/sdk@1.25.3/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from 'npm:@modelcontextprotocol/sdk@1.25.3/server/webStandardStreamableHttp.js'
 import { z } from 'npm:zod@^4.1.13'
-import { parseBearer, protectedResourceMetadata, wwwAuthenticate } from './auth.ts'
+import { jwtClientId, parseBearer, protectedResourceMetadata, wwwAuthenticate } from './auth.ts'
+import { READ, registerCatalogTools, type Ctx } from './catalogTools.ts'
 
 // =====================================================
-// LIVELAPP MCP SERVER (Personal Trainer, sola lettura)
+// LIVELAPP MCP SERVER (Personal Trainer)
+// Lettura: atleti, allenamenti, progressi, agenda, catalogo. Scrittura (solo catalogo, opt-in del PT): catalogTools.ts.
 // URL: https://<ref>.supabase.co/functions/v1/mcp — trasporto Streamable HTTP, stateless.
 // Auth: OAuth 2.1 di Supabase Auth (Authentication > OAuth Server). Ogni query gira con il
 // token dell'utente, quindi valgono le stesse policy RLS dell'app. Niente service_role.
@@ -31,8 +33,6 @@ function json(body: unknown, status = 200, extra: Record<string, string> = {}) {
     headers: { ...cors, 'Content-Type': 'application/json', ...extra },
   })
 }
-
-type Ctx = { db: SupabaseClient; ptId: string }
 
 /** Tool result: JSON text, or an MCP error the model can read. */
 function ok(data: unknown) {
@@ -103,7 +103,7 @@ const uuid = z.string().uuid()
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato data: AAAA-MM-GG')
 
 function buildServer(ctx: Ctx) {
-  const server = new McpServer({ name: 'livelapp', version: '0.1.0' })
+  const server = new McpServer({ name: 'livelapp', version: '0.2.0' })
   const { db, ptId } = ctx
 
   const run =
@@ -122,6 +122,7 @@ function buildServer(ctx: Ctx) {
       title: 'Elenca atleti',
       description:
         'Elenca gli atleti attivi del Personal Trainer (titolare o collaboratore) con ID, nome ed email. Usa gli ID negli altri strumenti.',
+      annotations: READ,
       inputSchema: {},
     },
     run(async () => myAthletes(ctx)),
@@ -133,6 +134,7 @@ function buildServer(ctx: Ctx) {
       title: 'Scheda atleta',
       description:
         "Profilo di un atleta: dati anagrafici di base, obiettivi, livello, infortuni, note di salute e le note del PT.",
+      annotations: READ,
       inputSchema: { atleta_id: uuid },
     },
     run(async ({ atleta_id }: { atleta_id: string }) => {
@@ -167,6 +169,7 @@ function buildServer(ctx: Ctx) {
       title: 'Allenamenti atleta',
       description:
         "Allenamenti assegnati a un atleta, dal più recente. Filtri opzionali: stato (attivo, completato, scaduto) e intervallo di data programmata.",
+      annotations: READ,
       inputSchema: {
         atleta_id: uuid,
         stato: z.enum(['attivo', 'completato', 'scaduto']).optional(),
@@ -202,6 +205,7 @@ function buildServer(ctx: Ctx) {
       title: 'Dettaglio allenamento',
       description:
         'Struttura completa di un allenamento: blocchi, esercizi prescritti e serie registrate (ripetizioni, peso, RPE).',
+      annotations: READ,
       inputSchema: { allenamento_id: uuid },
     },
     run(async ({ allenamento_id }: { allenamento_id: string }) => {
@@ -258,6 +262,7 @@ function buildServer(ctx: Ctx) {
       title: 'Progressi atleta',
       description:
         'Misurazioni nel tempo di un atleta (peso, % grasso, circonferenze, sonno, energia, umore, stress), dalla più recente.',
+      annotations: READ,
       inputSchema: {
         atleta_id: uuid,
         dal: day.optional(),
@@ -289,6 +294,7 @@ function buildServer(ctx: Ctx) {
       title: 'Agenda PT',
       description:
         'Appuntamenti ed eventi del PT non annullati in un intervallo di date. Senza date: dai prossimi 14 giorni.',
+      annotations: READ,
       inputSchema: { dal: day.optional(), al: day.optional() },
     },
     run(async (a: { dal?: string; al?: string }) => {
@@ -314,6 +320,7 @@ function buildServer(ctx: Ctx) {
       title: 'Statistiche PT',
       description:
         'Numeri sintetici del PT: atleti attivi, allenamenti totali e completati, richieste in attesa, messaggi non letti, eventi in arrivo.',
+      annotations: READ,
       inputSchema: {},
     },
     run(async () => {
@@ -323,6 +330,7 @@ function buildServer(ctx: Ctx) {
     }),
   )
 
+  registerCatalogTools(server, ctx, run)
   return server
 }
 
@@ -361,7 +369,7 @@ Deno.serve(async (req) => {
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
   })
-  await buildServer({ db, ptId: userData.user.id }).connect(transport)
+  await buildServer({ db, ptId: userData.user.id, clientId: jwtClientId(token) }).connect(transport)
   const res = await transport.handleRequest(req)
   for (const [k, v] of Object.entries(cors)) res.headers.set(k, v)
   return res

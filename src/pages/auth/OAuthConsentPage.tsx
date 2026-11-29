@@ -16,11 +16,13 @@ export function OAuthConsentPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const authorizationId = searchParams.get('authorization_id');
-  const { isAuthenticated, isLoading: authLoading, isRoleLoading, role } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading, isRoleLoading, role } = useAuth();
 
   const [details, setDetails] = useState<OAuthAuthorizationDetails | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The PT's own switch (Impostazioni → Visibilità): decides whether the assistant may also write.
+  const [canWrite, setCanWrite] = useState(false);
 
   useEffect(() => {
     if (!authorizationId) {
@@ -51,6 +53,16 @@ export function OAuthConsentPage() {
       cancelled = true;
     };
   }, [authorizationId, authLoading, isAuthenticated, navigate]);
+
+  useEffect(() => {
+    if (!user?.id || role !== 'pt') return;
+    supabase
+      .from('pt_profiles')
+      .select('mcp_write_enabled')
+      .eq('user_id', user.id)
+      .maybeSingle()
+      .then(({ data }) => setCanWrite(!!data?.mcp_write_enabled));
+  }, [user?.id, role]);
 
   const decide = async (approve: boolean) => {
     if (!authorizationId) return;
@@ -105,13 +117,19 @@ export function OAuthConsentPage() {
           <div className="rounded-lg bg-muted p-4 text-sm space-y-2">
             <p className="flex items-center gap-2 font-medium text-foreground">
               <ShieldCheck className="h-4 w-4 text-primary" />
-              {clientName} potrà leggere, in sola lettura:
+              {clientName} potrà leggere:
             </p>
             <ul className="list-disc pl-5 text-muted-foreground space-y-1">
               <li>i tuoi atleti attivi, i loro profili e le tue note</li>
               <li>allenamenti assegnati, serie registrate e progressi</li>
               <li>la tua agenda e le statistiche</li>
+              <li>il tuo archivio esercizi, le schede e i programmi</li>
             </ul>
+            <p className="font-medium text-foreground">
+              {canWrite
+                ? 'Potrà anche creare e modificare i tuoi esercizi, schede e programmi: lo hai attivato in Impostazioni → Visibilità.'
+                : "Sola lettura: non potrà modificare nulla. Per permettere le modifiche attiva l'opzione in Impostazioni → Visibilità."}
+            </p>
             <p className="text-muted-foreground">
               I dati dei tuoi atleti verranno inviati a questo servizio. Puoi revocare l'accesso quando vuoi.
             </p>

@@ -26,8 +26,7 @@ import {
 import { 
   Settings, User, Globe, MapPin, Award, Euro, Eye, Save, Package,
   Navigation, Loader2, CheckCircle2, Upload, FileText, Trash2, Lightbulb, Calendar, Tags,
-  Palette,
-} from 'lucide-react';
+  Palette, Bot } from 'lucide-react';
 import { ThemePreferencePicker } from '@/components/settings/ThemePreferencePicker';
 import { toast } from 'sonner';
 import { ManageAthleteCategoriesDialog } from '@/components/pt/ManageAthleteCategoriesDialog';
@@ -50,6 +49,8 @@ import {
 const GOOGLE_MAPS_API_KEY = 'AIzaSyA76iVcQpSnl76_G6bJVnEeOUmWVd7278I';
 
 interface PTProfile {
+  /** Assistenti IA collegati via MCP: possono anche creare/modificare esercizi, schede e programmi. */
+  mcp_write_enabled?: boolean | null;
   id: string;
   user_id: string;
   bio: string | null;
@@ -833,6 +834,18 @@ export function PTSettingsPage({ embedded = false }: { embedded?: boolean } = {}
               </div>
               <div className="rounded-lg border border-warning/20 bg-warning/10 p-4">
                 <p className="text-sm text-warning"><strong>Nota:</strong> La pubblicazione è soggetta ad approvazione dell'amministrazione.</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Bot className="h-5 w-5" />Assistenti IA</CardTitle><CardDescription>Vale per gli assistenti che hai collegato a Livelapp (Claude, ChatGPT…)</CardDescription></CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-between gap-4">
+                <div className="space-y-0.5">
+                  <Label htmlFor="mcp-write">Assistenti IA: permetti modifiche</Label>
+                  <p className="text-sm text-muted-foreground">Spento: l'assistente può solo leggere. Acceso: può anche creare e modificare i tuoi esercizi, schede e programmi. Non può assegnare allenamenti né contattare gli atleti.</p>
+                </div>
+                <Switch id="mcp-write" checked={formData.mcp_write_enabled ?? false} onCheckedChange={(checked) => setFormData({ ...formData, mcp_write_enabled: checked })} />
               </div>
             </CardContent>
           </Card>

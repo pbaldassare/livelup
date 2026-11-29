@@ -28,3 +28,14 @@ export function wwwAuthenticate(supabaseUrl: string, error?: 'invalid_token'): s
     ? `Bearer error="${error}", resource_metadata="${meta}"`
     : `Bearer resource_metadata="${meta}"`
 }
+
+/** `client_id` claim of a Supabase OAuth access token (which AI client is calling). Token already verified. */
+export function jwtClientId(token: string): string | null {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const id = JSON.parse(atob(payload)).client_id
+    return typeof id === 'string' ? id : null
+  } catch {
+    return null
+  }
+}
