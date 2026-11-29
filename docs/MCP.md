@@ -1,32 +1,34 @@
-# Livelapp MCP — collegare un assistente IA (Personal Trainer)
+# Livelapp e il tuo assistente IA — guida completa
 
-Il server MCP di Livelapp permette a un Personal Trainer di chiedere a un assistente IA (Claude, ChatGPT, Gemini, Copilot, Cursor…) informazioni sui propri atleti e sul proprio catalogo (esercizi, schede, programmi). Di base è in **sola lettura**. Se il PT lo attiva, l'IA può anche lavorare al posto suo su quasi tutto ciò che il PT fa nell'app: l'elenco preciso è in [Modifiche](#modifiche-solo-se-il-pt-le-attiva).
+Puoi collegare a Livelapp un assistente IA (Claude, ChatGPT, Gemini, Copilot, Cursor…) e parlargli come a un collaboratore: gli chiedi come stanno andando i tuoi atleti, gli fai preparare una scheda, assegnare un allenamento, scrivere a un atleta. Il collegamento si chiama **MCP**.
 
-## In breve
+Questa guida spiega come collegarlo, cosa puoi chiedergli e cosa non può fare. In fondo c'è l'appendice tecnica per chi gestisce Livelapp.
+
+## 1. In breve
 
 | Cosa | Valore |
 |---|---|
-| URL del server MCP (uguale per tutte le IA) | `https://kxgaqnksylntokyrpaxp.supabase.co/functions/v1/mcp` |
+| Indirizzo da dare all'assistente (uguale per tutti) | `https://kxgaqnksylntokyrpaxp.supabase.co/functions/v1/mcp` |
 | Sito Livelapp (login e autorizzazione) | https://livelup.pages.dev |
-| Pagina di autorizzazione | https://livelup.pages.dev/oauth/consent (si apre da sola durante il collegamento) |
 | Chi può usarlo | Solo account **Personal Trainer** |
-| Cosa vede l'IA | Esattamente ciò che il PT vede nell'app: i suoi atleti attivi (titolare o collaboratore) |
+| Cosa vede l'assistente | Quello che vedi tu nell'app: i tuoi atleti attivi, come titolare o collaboratore |
+| Cosa può fare | Di base solo leggere. Se lo permetti tu, anche lavorare al posto tuo |
 
-## Cosa serve
+## 2. Cosa serve
 
 - Un account **PT** attivo su Livelapp.
-- Un assistente IA che supporta i **connettori MCP personalizzati**: Claude (piani a pagamento), ChatGPT (modalità sviluppatore, piani a pagamento), Claude Code, Cursor, VS Code con Copilot, Gemini CLI.
+- Un assistente IA che accetta i **connettori MCP personalizzati**: Claude (piani a pagamento), ChatGPT (modalità sviluppatore, piani a pagamento), Claude Code, Cursor, VS Code con Copilot, Gemini CLI.
 
-## Come funziona il collegamento
+## 3. Come collegarlo
 
-1. Aggiungi il connettore nell'IA con l'URL del server.
-2. L'IA apre il browser sulla pagina di accesso di Livelapp (https://livelup.pages.dev): accedi con email e password del tuo account PT.
-3. Compare la pagina **"Autorizzi …?"** con l'elenco di cosa potrà leggere l'IA e se potrà anche modificare: premi **Autorizza**.
-4. Torni all'IA, già collegata. Il collegamento resta attivo finché non lo rimuovi.
+I passi sono gli stessi per tutti gli assistenti:
 
-## Istruzioni per ogni assistente
+1. Nell'assistente aggiungi un connettore e incolla l'indirizzo del punto 1.
+2. L'assistente apre il browser sulla pagina di accesso di Livelapp: entra con email e password del tuo account PT.
+3. Compare la pagina **"Autorizzi …?"**, che elenca cosa l'assistente potrà leggere e se potrà anche modificare: premi **Autorizza**.
+4. Torni all'assistente, già collegato. Il collegamento resta attivo finché non lo rimuovi.
 
-Le voci di menu delle app cambiano spesso: se non le trovi, cerca "connettore personalizzato", "connector" o "MCP".
+Le voci di menu degli assistenti cambiano spesso: se non le trovi, cerca "connettore personalizzato", "connector" o "MCP".
 
 ### Claude (claude.ai, app desktop e mobile)
 1. **Impostazioni → Connettori → Aggiungi connettore personalizzato** (https://claude.ai/settings/connectors).
@@ -62,7 +64,123 @@ Poi in Claude Code digita `/mcp`, scegli `livelapp` → **Authenticate**.
 ```
 Poi `/mcp auth livelapp`.
 
-## Cosa può fare l'IA
+## 4. Permettere le modifiche
+
+Appena collegato, l'assistente può **solo leggere**. Per fargli fare delle cose al posto tuo:
+
+1. In Livelapp vai in **Impostazioni → Visibilità**.
+2. Accendi **"Assistenti IA: permetti modifiche"** e premi **Salva**.
+
+L'interruttore è uno solo e vale per tutte le azioni del punto 5. Puoi spegnerlo quando vuoi: vale subito, senza ricollegare l'assistente.
+
+## 5. Cosa puoi chiedergli
+
+### Leggere (sempre)
+
+| Area | Cosa può dirti |
+|---|---|
+| **Atleti** | Chi sono i tuoi atleti attivi; profilo, obiettivi, livello, infortuni e note di salute di ciascuno; le tue note; le richieste di collegamento in attesa. |
+| **Allenamenti** | Gli allenamenti assegnati a un atleta, con blocchi, esercizi e serie registrate (ripetizioni, peso, RPE). |
+| **Progressi** | Le misurazioni nel tempo: peso, percentuale di grasso, circonferenze, sonno, energia, umore, stress. |
+| **Catalogo** | Il tuo archivio esercizi, le tue schede e i tuoi programmi. |
+| **Agenda** | Appuntamenti ed eventi, e i tuoi numeri di sintesi. |
+| **Messaggi** | Le chat con gli atleti e i messaggi ancora da leggere. |
+| **Colleghi** | Gli atleti che hai ceduto o ricevuto, e i colleghi a cui puoi cederne uno. |
+| **Coupon e pacchetti** | I tuoi coupon, i pacchetti che offri e quelli attivati per ogni atleta. |
+| **Pagamenti** | Il tuo piano Livelapp e i pagamenti alla piattaforma. |
+| **Nutrizione e corsi** | Piani e diario alimentare di un atleta; i tuoi corsi con step e iscritti. |
+
+### Fare al posto tuo (con le modifiche attive)
+
+| Area | Cosa può fare |
+|---|---|
+| **Esercizi** | Creare un esercizio nel tuo archivio. Modificare o eliminare quelli creati da te. |
+| **Schede** | Creare una scheda con esercizi a serie standard e con protocolli: EMOM, AMRAP, Superset, Tabata, HIIT, Ladder, Dead Ladder, RXT, Running Total, Ramping, Top Set + Back Off. Modificare una scheda. |
+| **Programmi** | Creare un programma di più settimane, ricorrente o giorno per giorno. |
+| **Allenamenti** | Assegnare una scheda o un programma a un atleta. Cambiare titolo o note di un allenamento, spostarlo a un'altra data, annullarlo. Registrare le serie svolte in una seduta in presenza e segnare l'allenamento come completato. |
+| **Atleti** | Creare un nuovo atleta (riceve l'email con le credenziali) o invitarne uno già iscritto. Accettare o rifiutare le richieste di collegamento. Cambiare categoria, mettere in pausa, riattivare. Aggiungere note private o condivise. Chiudere il rapporto. |
+| **Colleghi** | Cedere un atleta a un collega o riprenderlo. Aggiungere o togliere un collaboratore su un atleta. |
+| **Messaggi** | Inviare un messaggio di testo a uno o più atleti (fino a 20 alla volta). |
+| **Agenda** | Creare un evento, fissare un appuntamento con un atleta, annullarli. |
+| **Coupon** | Creare un coupon nei limiti della tipologia scelta, disattivarlo o riattivarlo. |
+| **Pacchetti** | Creare un pacchetto, cambiarne nome, descrizione o prezzo, disattivarlo. Registrare che un atleta ha attivato un pacchetto. |
+| **Nutrizione** | Creare per un atleta un piano con calorie e macro, e attivarlo. |
+| **Corsi** | Creare un corso, aggiungere step con esercizi o video, pubblicarlo, iscrivere gli atleti. |
+
+## 6. Esempi di richieste
+
+Per leggere:
+- "Elenca i miei atleti."
+- "Come sta andando Marco nelle ultime 4 settimane?"
+- "Quali atleti non completano un allenamento da più di 10 giorni?"
+- "Confronta il peso di Giulia di settembre e di novembre."
+- "Cosa ho in agenda giovedì?"
+- "Riassumi l'ultimo allenamento di Luca: carichi e RPE."
+- "Che schede ho per le gambe?"
+
+Per fare, con le modifiche attive:
+- "Crea una scheda Core da 5 esercizi, 3 serie da 30 secondi, recupero 45 secondi."
+- "Crea una scheda con un EMOM da 10 minuti di burpees e poi un superset di trazioni e piegamenti, 4 serie."
+- "Crea un programma di 4 settimane, lunedì-mercoledì-venerdì, che alterna le schede Spinta e Tirata."
+- "Assegna la scheda Core a Marco per lunedì e giovedì della prossima settimana."
+- "Sposta l'allenamento di Marco da giovedì a sabato."
+- "Scrivi a Luca e Giulia: domani la sala apre alle 9."
+- "Fissa un appuntamento con Marco martedì dalle 18 alle 19."
+- "Attiva a Giulia il pacchetto da 10 sessioni da oggi."
+- "Aggiungi a Giulia una nota privata: dolore alla spalla destra, evitare le spinte sopra la testa."
+
+## 7. Cosa non può fare
+
+- **Muovere denaro:** non addebita, non incassa, non avvia pagamenti. Attivare un pacchetto registra solo l'accordo tra te e l'atleta. Il tuo piano Livelapp si cambia dal sito.
+- Usare le chat di gruppo, mandare allegati, modificare o cancellare messaggi.
+- Modificare gli step di un corso già creato, o alimenti, ricette e obiettivi per pasto della nutrizione.
+- Cancellare un allenamento in cui l'atleta ha già registrato serie, o riaprire un allenamento completato.
+- Riattivare un rapporto che è stato chiuso.
+- Toccare il blog, le foto e le misurazioni dei progressi.
+- Riscrivere senza la tua conferma gli esercizi di una scheda che contiene già dei protocolli; le schede che usano i blocchi a circuito dell'editor si modificano solo dall'app.
+
+## 8. Le tue garanzie
+
+- **Stesse regole dell'app.** Valgono il limite di atleti del tuo piano e gli stessi permessi: l'assistente non può fare nulla che tu non possa fare dall'app.
+- **Tutto registrato.** Ogni modifica fatta dall'assistente viene salvata in un registro.
+- **Conferma.** Prima delle azioni che arrivano a un'altra persona (assegnazioni, messaggi, inviti, eventi, coupon, cessioni) e di quelle che non si annullano (chiudere un rapporto, completare un allenamento, cancellare), l'assistente è istruito a chiederti conferma. Rileggi sempre nomi, date e testo prima di dire sì. La conferma la mostra l'assistente: Livelapp non può imporla.
+- **Decidi tu i numeri.** Prezzi, sconti, calorie e macro li indichi tu: l'assistente è istruito a non proporli da sé.
+- **Niente doppioni.** Se esiste già un esercizio, una scheda o un programma con lo stesso nome, l'assistente te lo segnala.
+- **Riservatezza.** Gli esercizi creati dall'assistente restano privati. La password provvisoria di un nuovo atleta non passa mai dall'assistente.
+
+## 9. Scollegare l'assistente
+
+- Per fermare solo le modifiche: spegni l'interruttore del punto 4.
+- Per scollegarlo del tutto: rimuovi il connettore Livelapp dall'assistente.
+
+## 10. Problemi frequenti
+
+| Problema | Causa e soluzione |
+|---|---|
+| "Il server MCP di Livelapp è riservato ai Personal Trainer" | L'account usato non è PT: esci e accedi con l'account PT. |
+| Dopo il login non compare "Autorizza" | La richiesta è scaduta (10 minuti): rimuovi e ricollega il connettore. |
+| L'IA risponde "Atleta non trovato tra i tuoi atleti attivi" | L'atleta non è collegato a te (o la connessione è terminata). Chiedi prima "elenca i miei atleti". |
+| L'IA non vede il connettore | Verifica il piano dell'IA (i connettori personalizzati richiedono piani a pagamento) e che il connettore sia attivo nella chat. |
+| "Token non valido o scaduto" | Ricollega il connettore: l'IA ripeterà il login. |
+| "Scrittura non attiva" | Attiva "Assistenti IA: permetti modifiche" in Impostazioni → Visibilità e premi Salva. |
+| "Hai già … con questo nome" | Esiste già: usa quello indicato o scegli un altro nome. |
+| "Hai raggiunto il limite del tuo piano" | Il piano del PT non permette altri atleti: si aggiorna da Pagamenti. |
+| "Un programma giorno per giorno deve iniziare di lunedì" | Scegli un lunedì come data di inizio. |
+| "L'atleta ha già registrato delle serie" | L'IA non cancella lavoro già fatto: annulla l'allenamento dall'app. |
+
+## 11. Privacy
+
+Quello che l'assistente legge (compresi infortuni, note di salute e chat degli atleti) e quello che gli detti (per esempio nome ed email di un nuovo atleta, o il testo di un messaggio) viene inviato al fornitore dell'assistente che hai scelto (Anthropic, OpenAI, Google…). Va indicato nella privacy policy di Livelapp e, dove serve, raccolto il consenso degli atleti.
+
+---
+
+## Appendice tecnica (per chi gestisce Livelapp)
+
+### Elenco degli strumenti
+
+Sono 62. Quelli di lettura funzionano sempre; quelli di scrittura rispondono "Scrittura non attiva" finché il PT non accende l'interruttore.
+
+**Lettura**
 
 | Strumento | Cosa restituisce |
 |---|---|
@@ -91,9 +209,7 @@ Poi `/mcp auth livelapp`.
 | `diario_alimentare_atleta` | Diario alimentare di un atleta in un giorno |
 | `elenca_corsi` | Corsi del PT con stato, step e iscritti |
 
-### Modifiche (solo se il PT le attiva)
-
-In Livelapp: **Impostazioni → Visibilità → "Assistenti IA: permetti modifiche"**, poi **Salva**. Spento (default) gli strumenti qui sotto rispondono "Scrittura non attiva". Si può spegnere in qualsiasi momento: vale subito, senza ricollegare l'IA. L'interruttore è uno solo e vale per tutti e tre i gruppi.
+**Scrittura**
 
 **Catalogo** (non tocca gli atleti)
 
@@ -160,58 +276,13 @@ In Livelapp: **Impostazioni → Visibilità → "Assistenti IA: permetti modific
 | `pubblica_corso` | Pubblica un corso o lo riporta in bozza |
 | `assegna_corso` | Iscrive a un corso uno o più atleti |
 
-Regole:
+### Regole tecniche
+
+Le regole per il PT sono ai punti 7 e 8. In più:
+
 - **Stessa logica dell'app.** Dove il sito ha una funzione in `src/lib/api`, l'IA usa quella, con il token del PT: stessi controlli, stessi limiti, stesse policy del database. Coupon, pacchetti, abbonamenti e appuntamenti nel sito sono salvati dalle pagine: per questi `businessTools.ts` scrive le stesse righe con le stesse regole, e va tenuto allineato a mano.
-- **Conferma.** Gli strumenti che arrivano a un'altra persona (assegnazioni, messaggi, inviti, eventi, coupon, cessioni) e quelli che non si annullano (completare, terminare, cancellare) sono marcati perché l'assistente chieda conferma al PT. La conferma la mostra l'assistente: Livelapp non può imporla.
-- **Niente denaro.** Nessuno strumento addebita, incassa o avvia un pagamento. `attiva_abbonamento` registra solo l'accordo tra PT e atleta; il piano Livelapp del PT si cambia dal sito.
-- **Decisioni del PT.** Prezzi, sconti, calorie e macro li indica il PT: l'assistente è istruito a non proporli da sé.
-- **Cosa l'IA non fa:** chat di gruppo e allegati; modificare o cancellare messaggi; modificare step, esercizi o iscrizioni di un corso già creato; alimenti, ricette e obiettivi per pasto della nutrizione; blog; foto e misurazioni dei progressi; cancellare un allenamento con serie già registrate; riaprire un allenamento completato; riattivare un collegamento terminato.
-- **Schede:** se una scheda contiene già dei protocolli, per riscriverne gli esercizi serve una conferma esplicita (`sostituisci_protocolli`), perché le regolazioni fatte dall'app si perdono. Le schede che usano i blocchi a circuito dell'editor si modificano solo dall'app.
-- **Niente doppioni:** stesso nome di un esercizio, scheda o programma già del PT → l'IA riceve l'ID di quello esistente. Un programma già assegnato a un atleta non si riassegna.
-- **Riservatezza:** gli esercizi creati dall'IA restano privati, i video sono solo link `https://`, la password provvisoria di un nuovo atleta non passa mai dall'IA.
 - **Registro:** ogni modifica finisce in `audit_logs` (azione `mcp.<strumento>`, con il `client_id` dell'assistente).
-
-### Domande di esempio
-- "Elenca i miei atleti."
-- "Come sta andando Marco nelle ultime 4 settimane?"
-- "Quali atleti non completano un allenamento da più di 10 giorni?"
-- "Confronta il peso di Giulia di settembre e di novembre."
-- "Cosa ho in agenda giovedì?"
-- "Riassumi l'ultimo allenamento di Luca: carichi e RPE."
-- "Che schede ho per le gambe?"
-- Con le modifiche attive: "Crea una scheda Core da 5 esercizi, 3 serie da 30 secondi, recupero 45 secondi."
-- Con le modifiche attive: "Crea un programma di 4 settimane, lunedì-mercoledì-venerdì, che alterna le schede Spinta e Tirata."
-- Con le modifiche attive: "Assegna la scheda Core a Marco per lunedì e giovedì della prossima settimana."
-- Con le modifiche attive: "Aggiungi a Giulia una nota privata: dolore alla spalla destra, evitare le spinte sopra la testa."
-- Con le modifiche attive: "Crea una scheda con un EMOM da 10 minuti di burpees e poi un superset di trazioni e piegamenti, 4 serie."
-- Con le modifiche attive: "Sposta l'allenamento di Marco da giovedì a sabato."
-- Con le modifiche attive: "Scrivi a Luca e Giulia: domani la sala apre alle 9."
-- Con le modifiche attive: "Fissa un appuntamento con Marco martedì dalle 18 alle 19."
-- Con le modifiche attive: "Attiva a Giulia il pacchetto da 10 sessioni da oggi."
-
-## Revocare l'accesso
-- Dal lato del PT: rimuovi il connettore Livelapp dall'IA.
-- Dal lato admin: Supabase → Authentication → OAuth Server (https://supabase.com/dashboard/project/kxgaqnksylntokyrpaxp/auth/oauth-server) mostra i client registrati e permette di eliminarli.
-
-## Problemi frequenti
-
-| Problema | Causa e soluzione |
-|---|---|
-| "Il server MCP di Livelapp è riservato ai Personal Trainer" | L'account usato non è PT: esci e accedi con l'account PT. |
-| Dopo il login non compare "Autorizza" | La richiesta è scaduta (10 minuti): rimuovi e ricollega il connettore. |
-| L'IA risponde "Atleta non trovato tra i tuoi atleti attivi" | L'atleta non è collegato a te (o la connessione è terminata). Chiedi prima "elenca i miei atleti". |
-| L'IA non vede il connettore | Verifica il piano dell'IA (i connettori personalizzati richiedono piani a pagamento) e che il connettore sia attivo nella chat. |
-| "Token non valido o scaduto" | Ricollega il connettore: l'IA ripeterà il login. |
-| "Scrittura non attiva" | Attiva "Assistenti IA: permetti modifiche" in Impostazioni → Visibilità e premi Salva. |
-| "Hai già … con questo nome" | Esiste già: usa quello indicato o scegli un altro nome. |
-| "Hai raggiunto il limite del tuo piano" | Il piano del PT non permette altri atleti: si aggiorna da Pagamenti. |
-| "Un programma giorno per giorno deve iniziare di lunedì" | Scegli un lunedì come data di inizio. |
-| "L'atleta ha già registrato delle serie" | L'IA non cancella lavoro già fatto: annulla l'allenamento dall'app. |
-
-## Privacy
-I dati letti dall'IA (compresi infortuni e note di salute degli atleti) e quelli che il PT le detta (per esempio nome ed email di un nuovo atleta) vengono inviati al fornitore dell'assistente scelto dal PT (Anthropic, OpenAI, Google…). Va indicato nella privacy policy di Livelapp e, dove serve, raccolto il consenso degli atleti.
-
-## Per gli amministratori e gli sviluppatori
+- **Conferma:** gli strumenti che arrivano a un'altra persona hanno `openWorldHint`, quelli che non si annullano `destructiveHint`, quelli di lettura `readOnlyHint`: sono queste etichette a far chiedere conferma all'assistente.
 
 ### Configurazione attuale
 - **Server MCP:** Edge Function `mcp` (`supabase/functions/mcp/`), `verify_jwt = false`: il token viene verificato nella funzione. Ogni query usa il token del PT, quindi valgono le policy RLS dell'app. Solo ruolo `pt`.
@@ -223,6 +294,7 @@ I dati letti dall'IA (compresi infortuni e note di salute degli atleti) e quelli
 - **Discovery OAuth:** https://kxgaqnksylntokyrpaxp.supabase.co/.well-known/oauth-authorization-server/auth/v1
 - **Metadati del server MCP:** https://kxgaqnksylntokyrpaxp.supabase.co/functions/v1/mcp/.well-known/oauth-protected-resource
 - **Codice:** https://github.com/pbaldassare/livelup (questo file: `docs/MCP.md`)
+- **Revoca dal lato admin:** Supabase → Authentication → OAuth Server (https://supabase.com/dashboard/project/kxgaqnksylntokyrpaxp/auth/oauth-server) mostra i client registrati e permette di eliminarli.
 
 ### Operazioni
 - Deploy: `npm run deploy:mcp` (rigenera `app.gen.js`, poi `supabase functions deploy mcp --no-verify-jwt`). Non usare il solo comando `supabase`: pubblicherebbe un `app.gen.js` vecchio o mancante.
