@@ -7,10 +7,12 @@ import {
   LIVELLI_ESERCIZIO,
   LIVELLI_SCHEDA,
   RUOLI_SCHEDA,
+  PROTOCOLLI,
   programRows,
+  protocolBlockRow,
   templateExerciseRow,
-  type EsercizioScheda,
   type ProgrammaInput,
+  type VoceScheda,
 } from './catalog.ts'
 
 // =====================================================
@@ -20,7 +22,10 @@ import {
 // (assegnazioni e atleti: athleteTools.ts).
 // =====================================================
 
-export type Ctx = { db: SupabaseClient; ptId: string; clientId: string | null }
+/** The site's data layer (src/lib/api, bundled in app.gen.js) bound to this request's client: see appEntry.ts. */
+// deno-lint-ignore no-explicit-any
+export type App = Record<string, any>
+export type Ctx = { db: SupabaseClient; ptId: string; clientId: string | null; app: App }
 type ToolResult = { content: Array<{ type: 'text'; text: string }>; isError?: boolean }
 export type Run = <A>(fn: (args: A) => Promise<unknown>) => (args: A) => Promise<ToolResult>
 
@@ -46,7 +51,44 @@ const esercizioScheda = z.object({
   tempo: z.string().regex(/^[0-9xX]{4}$/).optional().describe('Cadenza: 4 caratteri (cifre o X), es. 3010'),
   note: z.string().max(1000).optional(),
 })
-const esercizi = z.array(esercizioScheda).min(1).max(60)
+const secondi = z.number().int().min(0).max(7200)
+const bloccoProtocollo = z.object({
+  protocollo: z.enum(PROTOCOLLI),
+  nome: z.string().trim().min(1).max(80).optional().describe('Nome del blocco; default: nome del protocollo'),
+  esercizi: z
+    .array(
+      z.object({
+        esercizio_id: uuid,
+        ripetizioni: z.number().int().min(1).max(1000).optional(),
+        secondi: z.number().int().min(1).max(7200).optional(),
+        carico_kg: z.number().min(0).max(1000).optional(),
+        note: z.string().max(1000).optional(),
+      }),
+    )
+    .min(1)
+    .max(12),
+  serie: z.number().int().min(1).max(20).optional().describe('Serie (SUPERSET, LADDER, TOP_SET_BACKOFF…)'),
+  recupero_secondi: secondi.optional(),
+  round: z.number().int().min(1).max(100).optional().describe('Giri (EMOM, TABATA, HIIT, RXT)'),
+  durata_minuti: z.number().int().min(1).max(180).optional().describe('Durata totale (AMRAP, EMOM)'),
+  lavoro_secondi: secondi.optional().describe('Durata di un giro EMOM o del lavoro in TABATA/HIIT'),
+  pausa_esercizi_secondi: secondi.optional(),
+  pausa_giri_secondi: secondi.optional(),
+  scala: z.array(z.number().int().min(1).max(1000)).max(20).optional().describe('LADDER: es. [1,2,3,4]; DEAD_LADDER e RUNNING_TOTAL: un solo numero'),
+  back_off: z
+    .object({
+      serie: z.number().int().min(1).max(20),
+      ripetizioni: z.number().int().min(1).max(1000),
+      percentuale: z.number().min(1).max(99),
+    })
+    .optional()
+    .describe('Solo TOP_SET_BACKOFF'),
+})
+const esercizi = z
+  .array(z.union([esercizioScheda, bloccoProtocollo]))
+  .min(1)
+  .max(60)
+  .describe('Nell\'ordine di esecuzione. Ogni voce è un esercizio a serie standard oppure un blocco protocollo (ha il campo `protocollo`).')
 
 const campiEsercizio = {
   categoria: z.enum(CATEGORIE_ESERCIZI),
@@ -100,7 +142,7 @@ export function writeGate({ db, ptId, clientId }: Ctx, run: Run) {
 }
 
 export function registerCatalogTools(server: McpServer, ctx: Ctx, run: Run) {
-  const { db, ptId } = ctx
+  const { db, ptId, app } = ctx
   const write = writeGate(ctx, run)
 
   /** Refuses a second own row with the same name (case-insensitive), pointing at the existing one. */
@@ -127,11 +169,22 @@ export function registerCatalogTools(server: McpServer, ctx: Ctx, run: Run) {
   }
 
   /** RLS decides which exercises the PT can see (public, own, shared catalogs). */
-  async function assertExercisesVisible(ids: string[]) {
+  async function exerciseNames(ids: string[]) {
     const unique = [...new Set(ids)]
-    const rows = must(await db.from('exercises').select('id').in('id', unique)) ?? []
+    const rows = must(await db.from('exercises').select('id, name').in('id', unique)) ?? []
     const missing = unique.filter((id) => !rows.some((r) => r.id === id))
     if (missing.length) throw new Error(`Esercizi non trovati nell'archivio: ${missing.join(', ')}. Usa cerca_esercizi per gli ID.`)
+    return new Map(rows.map((r) => [r.id as string, r.name as string]))
+  }
+
+  /** `template_exercises` rows for a sheet: standard exercises and protocol blocks, in the given order. */
+  async function sheetRows(voci: VoceScheda[]) {
+    const names = await exerciseNames(voci.flatMap((v) => ('protocollo' in v ? v.esercizi.map((e) => e.esercizio_id) : [v.esercizio_id])))
+    return voci.map((v, i) =>
+      'protocollo' in v
+        ? protocolBlockRow(v, i, app.PROTOCOL_REGISTRY[v.protocollo].label, (id) => names.get(id)!, app.buildProtocolParams)
+        : templateExerciseRow(v, i),
+    )
   }
 
   async function usedIn(table: string, exerciseId: string) {
@@ -379,7 +432,7 @@ export function registerCatalogTools(server: McpServer, ctx: Ctx, run: Run) {
     {
       title: 'Crea scheda',
       description:
-        "Crea una scheda (template) del PT con esercizi a serie standard, nell'ordine dato. Non la assegna a nessun atleta. I protocolli avanzati (EMOM, AMRAP, superset…) si impostano dall'app. Richiede la scrittura attiva.",
+        "Crea una scheda (template) del PT, nell'ordine dato: esercizi a serie standard e blocchi protocollo (EMOM, AMRAP, SUPERSET, TABATA, HIIT, LADDER, DEAD_LADDER, RXT, RUNNING_TOTAL, RAMPING, TOP_SET_BACKOFF). Non la assegna a nessun atleta. Richiede la scrittura attiva.",
       annotations: WRITE,
       inputSchema: {
         titolo,
@@ -403,11 +456,10 @@ export function registerCatalogTools(server: McpServer, ctx: Ctx, run: Run) {
         gruppi_muscolari: string[]
         tag: string[]
         ruolo: keyof typeof RUOLI_SCHEDA
-        esercizi: EsercizioScheda[]
+        esercizi: VoceScheda[]
       }) => {
-        const rows = a.esercizi.map(templateExerciseRow)
+        const rows = await sheetRows(a.esercizi)
         await assertNewName('workout_templates', 'title', 'pt_user_id', a.titolo, 'una scheda')
-        await assertExercisesVisible(a.esercizi.map((e) => e.esercizio_id))
         const scheda = one(
           await db
             .from('workout_templates')
@@ -417,7 +469,6 @@ export function registerCatalogTools(server: McpServer, ctx: Ctx, run: Run) {
               description: a.descrizione ?? null,
               category: a.categoria ?? null,
               difficulty_level: a.livello,
-              // shortcut: duration cache left empty (the app computes it live), fill it when the duration logic is shared with this function
               estimated_duration: null,
               muscle_groups: a.gruppi_muscolari,
               tags: a.tag,
@@ -433,7 +484,8 @@ export function registerCatalogTools(server: McpServer, ctx: Ctx, run: Run) {
           await db.from('workout_templates').delete().eq('id', scheda.id)
           throw new Error(`Esercizi della scheda: ${error.message}`)
         }
-        return { ...scheda, esercizi: rows.length }
+        await app.syncTemplateEstimatedDuration(scheda.id).catch(() => null)
+        return { ...scheda, voci: rows.length }
       },
     ),
   )
@@ -443,7 +495,7 @@ export function registerCatalogTools(server: McpServer, ctx: Ctx, run: Run) {
     {
       title: 'Modifica scheda',
       description:
-        "Modifica una scheda del PT: cambia solo i campi indicati. Se passi `esercizi`, sostituisce l'intero elenco (non ammesso se la scheda contiene protocolli o blocchi avanzati: quelli si modificano dall'app). Non cambia gli allenamenti già assegnati. Richiede la scrittura attiva.",
+        "Modifica una scheda del PT: cambia solo i campi indicati. Se passi `esercizi`, sostituisce l'intero elenco (leggi prima dettaglio_scheda). Se la scheda contiene già dei protocolli serve sostituisci_protocolli: true, perché le loro impostazioni fatte dall'app vanno perse; non ammesso se usa i blocchi a circuito dell'editor. Non cambia gli allenamenti già assegnati. Richiede la scrittura attiva.",
       annotations: WRITE,
       inputSchema: {
         scheda_id: uuid,
@@ -454,6 +506,7 @@ export function registerCatalogTools(server: McpServer, ctx: Ctx, run: Run) {
         gruppi_muscolari: campiScheda.gruppi_muscolari.optional(),
         tag: campiScheda.tag.optional(),
         esercizi: esercizi.optional(),
+        sostituisci_protocolli: z.boolean().default(false),
       },
     },
     write(
@@ -467,7 +520,8 @@ export function registerCatalogTools(server: McpServer, ctx: Ctx, run: Run) {
         livello?: string
         gruppi_muscolari?: string[]
         tag?: string[]
-        esercizi?: EsercizioScheda[]
+        esercizi?: VoceScheda[]
+        sostituisci_protocolli: boolean
       }) => {
         const [current] = await ownTemplates([a.scheda_id])
         const patch = defined({
@@ -484,13 +538,15 @@ export function registerCatalogTools(server: McpServer, ctx: Ctx, run: Run) {
         }
 
         let oldIds: string[] = []
-        let rows: ReturnType<typeof templateExerciseRow>[] = []
+        let rows: Awaited<ReturnType<typeof sheetRows>> = []
         if (a.esercizi) {
-          rows = a.esercizi.map(templateExerciseRow)
-          await assertExercisesVisible(a.esercizi.map((e) => e.esercizio_id))
+          rows = await sheetRows(a.esercizi)
           const old = must(await db.from('template_exercises').select('id, protocol_type, block_id').eq('template_id', a.scheda_id)) ?? []
-          if (old.some((o) => o.protocol_type !== 'SET' || o.block_id)) {
-            throw new Error("La scheda contiene protocolli o blocchi avanzati: modifica gli esercizi dall'app.")
+          if (old.some((o) => o.block_id)) {
+            throw new Error("La scheda usa i blocchi a circuito dell'editor: modifica gli esercizi dall'app.")
+          }
+          if (!a.sostituisci_protocolli && old.some((o) => o.protocol_type !== 'SET')) {
+            throw new Error('La scheda contiene protocolli: per riscriverli passa sostituisci_protocolli: true (le impostazioni fatte dall\'app vanno perse).')
           }
           oldIds = old.map((o) => o.id)
         }
@@ -500,9 +556,9 @@ export function registerCatalogTools(server: McpServer, ctx: Ctx, run: Run) {
           // New rows first: if the insert fails the sheet keeps its old exercises.
           must(await db.from('template_exercises').insert(rows.map((r) => ({ ...r, template_id: a.scheda_id }))))
           if (oldIds.length) must(await db.from('template_exercises').delete().in('id', oldIds))
-          must(await db.from('workout_templates').update({ estimated_duration: null }).eq('id', a.scheda_id))
+          await app.syncTemplateEstimatedDuration(a.scheda_id).catch(() => null)
         }
-        return { id: a.scheda_id, title: a.titolo ?? current.title, ...(a.esercizi ? { esercizi: rows.length } : {}) }
+        return { id: a.scheda_id, title: a.titolo ?? current.title, ...(a.esercizi ? { voci: rows.length } : {}) }
       },
     ),
   )

@@ -138,3 +138,110 @@ export function giorno(s: string): Date {
   }
   return date
 }
+
+// ----------------------------------------------------- protocolli avanzati
+
+/** Same keys as PROTOCOL_REGISTRY in src/lib/protocols/registry.ts, minus SET (a Vitest test keeps them equal). */
+export const PROTOCOLLI = [
+  'TOP_SET_BACKOFF', 'RAMPING', 'EMOM', 'AMRAP', 'SUPERSET', 'LADDER', 'DEAD_LADDER', 'TABATA', 'HIIT', 'RXT', 'RUNNING_TOTAL',
+] as const
+export type Protocollo = (typeof PROTOCOLLI)[number]
+
+export type BloccoProtocollo = {
+  protocollo: Protocollo
+  nome?: string
+  esercizi: Array<{ esercizio_id: string; ripetizioni?: number; secondi?: number; carico_kg?: number; note?: string }>
+  serie?: number
+  recupero_secondi?: number
+  round?: number
+  durata_minuti?: number
+  lavoro_secondi?: number
+  pausa_esercizi_secondi?: number
+  pausa_giri_secondi?: number
+  scala?: number[]
+  back_off?: { serie: number; ripetizioni: number; percentuale: number }
+}
+export type VoceScheda = EsercizioScheda | BloccoProtocollo
+
+/** The site's buildProtocolParams (src/lib/import/schedeImport.ts), passed in so this file stays pure. */
+type BuildParams = (type: Protocollo, settings: Record<string, unknown>, nested: Array<Record<string, unknown>>) => Record<string, unknown>
+
+/**
+ * One `template_exercises` row for a protocol block, as the Excel import saves it:
+ * same checks, and `protocol_params` built by the site's own code.
+ */
+export function protocolBlockRow(
+  b: BloccoProtocollo,
+  order_index: number,
+  label: string,
+  nameOf: (exerciseId: string) => string,
+  build: BuildParams,
+) {
+  const where = `Blocco ${order_index + 1} (${label})`
+  const first = b.esercizi[0]
+  const single = b.protocollo === 'TOP_SET_BACKOFF' || b.protocollo === 'RAMPING'
+  if (['EMOM', 'AMRAP', 'SUPERSET', 'RXT'].includes(b.protocollo) && b.esercizi.some((e) => e.ripetizioni == null && e.secondi == null)) {
+    throw new Error(`${where}: ogni esercizio deve avere ripetizioni o secondi.`)
+  }
+  if (single && b.esercizi.length > 1) throw new Error(`${where}: vale per un solo esercizio, apri un altro blocco.`)
+  if (single && first.ripetizioni == null) throw new Error(`${where}: indica le ripetizioni.`)
+  if (b.protocollo === 'SUPERSET' && b.esercizi.length < 2) throw new Error(`${where}: servono almeno 2 esercizi.`)
+  if (b.protocollo === 'AMRAP' && b.durata_minuti == null) throw new Error(`${where}: indica durata_minuti.`)
+  if ((b.protocollo === 'LADDER' || b.protocollo === 'RUNNING_TOTAL') && !b.scala?.length) {
+    throw new Error(`${where}: indica scala${b.protocollo === 'LADDER' ? ', es. [1,2,3,4]' : ' con il totale di ripetizioni'}.`)
+  }
+  if ((b.protocollo === 'DEAD_LADDER' || b.protocollo === 'RUNNING_TOTAL') && (b.scala?.length ?? 0) > 1) {
+    throw new Error(`${where}: in scala serve un solo numero.`)
+  }
+  if (b.back_off && b.protocollo !== 'TOP_SET_BACKOFF') throw new Error(`${where}: back_off vale solo per TOP_SET_BACKOFF.`)
+
+  const params = build(
+    b.protocollo,
+    {
+      serie: b.serie ?? null,
+      reps: first.ripetizioni ?? null,
+      rest: b.recupero_secondi ?? null,
+      weight: first.carico_kg || null,
+      round: b.round ?? null,
+      durata: b.durata_minuti ?? null,
+      lavoro: b.lavoro_secondi ?? null,
+      pausaEs: b.pausa_esercizi_secondi ?? null,
+      pausaGiri: b.pausa_giri_secondi ?? null,
+      scala: b.scala ?? null,
+      backoff: b.back_off ? { sets: b.back_off.serie, reps: b.back_off.ripetizioni, pct: b.back_off.percentuale } : null,
+    },
+    b.esercizi.map((e) => {
+      const reps = e.ripetizioni ?? null
+      const secs = reps === null ? e.secondi ?? null : null
+      const weight = e.carico_kg ? e.carico_kg : null
+      return {
+        exercise_id: e.esercizio_id,
+        name: nameOf(e.esercizio_id),
+        notes: e.note,
+        mode: secs !== null ? 'seconds' : 'reps',
+        reps,
+        duration_seconds: secs,
+        load_mode: weight ? 'kg' : 'bodyweight',
+        weight,
+        band_color: null,
+        other_text: null,
+      }
+    }),
+  )
+  const name = b.nome ?? label
+  return {
+    exercise_id: first.esercizio_id,
+    order_index,
+    sets: 1,
+    reps_min: null,
+    reps_max: null,
+    rest_seconds: 60,
+    prescribed_duration_seconds: null,
+    tempo: null,
+    notes: null,
+    sets_data: [],
+    protocol_type: b.protocollo as string,
+    protocol_params: { ...params, host_exercise_id: first.esercizio_id, protocol_name: name },
+    protocol_name: name as string | null,
+  }
+}

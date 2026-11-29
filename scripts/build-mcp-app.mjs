@@ -26,6 +26,9 @@ export async function bundleMcpApp() {
         name: 'injected-supabase-client',
         setup(b) {
           b.onResolve({ filter: /^@\/integrations\/supabase\/client$/ }, () => ({ path: fn('appClient.js') }))
+          // Browser-only modules the data layer imports but the server never needs.
+          b.onResolve({ filter: /^@\/lib\/native$/ }, () => ({ path: fn('appNative.js') }))
+          b.onResolve({ filter: /^(lucide-react|xlsx)$/ }, () => ({ path: fn('appStub.cjs') }))
         },
       },
     ],

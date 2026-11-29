@@ -124,10 +124,11 @@ export function OAuthConsentPage() {
               <li>allenamenti assegnati, serie registrate e progressi</li>
               <li>la tua agenda e le statistiche</li>
               <li>il tuo archivio esercizi, le schede e i programmi</li>
+              <li>le chat con gli atleti, coupon, pacchetti, pagamenti, nutrizione e corsi</li>
             </ul>
             <p className="font-medium text-foreground">
               {canWrite
-                ? 'Potrà anche modificare esercizi, schede e programmi, assegnare allenamenti e gestire i tuoi atleti: lo hai attivato in Impostazioni → Visibilità.'
+                ? 'Potrà anche lavorare al posto tuo (schede, allenamenti, atleti, messaggi, eventi, coupon, pacchetti, nutrizione, corsi): lo hai attivato in Impostazioni → Visibilità.'
                 : "Sola lettura: non potrà modificare nulla. Per permettere le modifiche attiva l'opzione in Impostazioni → Visibilità."}
             </p>
             <p className="text-muted-foreground">

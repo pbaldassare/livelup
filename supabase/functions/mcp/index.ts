@@ -4,13 +4,18 @@ import { McpServer } from 'npm:@modelcontextprotocol/sdk@1.25.3/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from 'npm:@modelcontextprotocol/sdk@1.25.3/server/webStandardStreamableHttp.js'
 import { z } from 'npm:zod@^4.1.13'
 import { jwtClientId, parseBearer, protectedResourceMetadata, wwwAuthenticate } from './auth.ts'
+import { makeApp } from './app.gen.js'
 import { registerAthleteTools } from './athleteTools.ts'
+import { registerBusinessTools } from './businessTools.ts'
+import { registerContentTools } from './contentTools.ts'
+import { registerMessageTools } from './messageTools.ts'
 import { READ, registerCatalogTools, type Ctx } from './catalogTools.ts'
 
 // =====================================================
 // LIVELAPP MCP SERVER (Personal Trainer)
 // Lettura: atleti, allenamenti, progressi, agenda, catalogo. Scrittura (opt-in del PT): catalogo in
-// catalogTools.ts, assegnazioni e atleti in athleteTools.ts.
+// catalogTools.ts, assegnazioni e atleti in athleteTools.ts, messaggi in messageTools.ts, eventi coupon
+// e pacchetti in businessTools.ts, nutrizione e corsi in contentTools.ts.
 // URL: https://<ref>.supabase.co/functions/v1/mcp — trasporto Streamable HTTP, stateless.
 // Auth: OAuth 2.1 di Supabase Auth (Authentication > OAuth Server). Ogni query gira con il
 // token dell'utente, quindi valgono le stesse policy RLS dell'app. Niente service_role.
@@ -105,7 +110,7 @@ const uuid = z.string().uuid()
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato data: AAAA-MM-GG')
 
 function buildServer(ctx: Ctx) {
-  const server = new McpServer({ name: 'livelapp', version: '0.3.0' })
+  const server = new McpServer({ name: 'livelapp', version: '0.4.0' })
   const { db, ptId } = ctx
 
   const run =
@@ -335,6 +340,9 @@ function buildServer(ctx: Ctx) {
 
   registerCatalogTools(server, ctx, run)
   registerAthleteTools(server, ctx, run, assertMyAthlete)
+  registerMessageTools(server, ctx, run, assertMyAthlete)
+  registerBusinessTools(server, ctx, run, assertMyAthlete)
+  registerContentTools(server, ctx, run, assertMyAthlete)
   return server
 }
 
@@ -373,7 +381,7 @@ Deno.serve(async (req) => {
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
   })
-  await buildServer({ db, ptId: userData.user.id, clientId: jwtClientId(token) }).connect(transport)
+  await buildServer({ db, ptId: userData.user.id, clientId: jwtClientId(token), app: makeApp(db) }).connect(transport)
   const res = await transport.handleRequest(req)
   for (const [k, v] of Object.entries(cors)) res.headers.set(k, v)
   return res

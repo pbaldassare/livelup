@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { giorno } from '../../../supabase/functions/mcp/catalog';
+import { giorno, PROTOCOLLI } from '../../../supabase/functions/mcp/catalog';
 
 type Insert = [table: string, payload: unknown];
 
@@ -64,19 +65,26 @@ describe('mcp app bundle (site data layer with an injected client)', () => {
   });
 
   it('exposes every function the tools call', () => {
-    expect(Object.keys(makeApp(fakeClient([]))).sort()).toEqual([
-      'assignProgramToAthlete',
-      'createAndConnectAtleta',
-      'createWorkout',
-      'findAtletaByEmail',
-      'inviteExistingAtleta',
-      'listAthleteCategories',
-      'loadTemplateWithRoutinesForWorkoutCreate',
-      'setAthleteCategory',
-      'setAthletePtActive',
-      'unassignWorkoutAssignment',
-      'updateAssignedWorkout',
-    ]);
+    const app = makeApp(fakeClient([]));
+    const used = new Set<string>();
+    for (const file of ['athleteTools', 'businessTools', 'catalogTools', 'contentTools', 'messageTools']) {
+      const source = readFileSync(`supabase/functions/mcp/${file}.ts`, 'utf8');
+      // `app.gen.js` in comments is the file name, not a call.
+      for (const m of source.matchAll(/\bapp\.(?!gen\b)([A-Za-z_]+)/g)) used.add(m[1]);
+    }
+    expect(used.size).toBeGreaterThan(30);
+    expect([...used].filter((name) => app[name] === undefined)).toEqual([]);
+  });
+
+  it('builds real protocol params and knows the same protocols as the tool schema', () => {
+    const app = makeApp(fakeClient([]));
+    expect(Object.keys(app.PROTOCOL_REGISTRY).filter((k) => k !== 'SET').sort()).toEqual([...PROTOCOLLI].sort());
+    const params = app.buildProtocolParams(
+      'SUPERSET',
+      { serie: 3, reps: 10, rest: null, weight: null, round: null, durata: null, lavoro: null, pausaEs: 20, pausaGiri: 90, scala: null, backoff: null },
+      ['e1', 'e2'].map((id) => ({ exercise_id: id, name: id, mode: 'reps', reps: 10, duration_seconds: null, load_mode: 'bodyweight', weight: null, band_color: null, other_text: null })),
+    );
+    expect(params).toMatchObject({ supersets_count: 3, rest_between_supersets: 90, rest_between_exercises: 20, exercises_count: 2 });
   });
 });
 

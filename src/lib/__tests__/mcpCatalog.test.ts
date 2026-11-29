@@ -6,6 +6,7 @@ import {
   GRUPPI_MUSCOLARI,
   LIVELLI_ESERCIZIO,
   programRows,
+  protocolBlockRow,
   templateExerciseRow,
 } from '../../../supabase/functions/mcp/catalog';
 
@@ -63,6 +64,42 @@ describe('mcp catalog', () => {
     expect(() => programRows({ ...base, modalita: 'giorno_per_giorno', schede: [{ scheda_id: 'a', settimana: 2, giorno: 1 }] }, 'pt')).toThrow(/oltre la durata/);
     const twice = [{ scheda_id: 'a', settimana: 1, giorno: 1 }, { scheda_id: 'b', settimana: 1, giorno: 1 }];
     expect(() => programRows({ ...base, modalita: 'giorno_per_giorno', schede: twice }, 'pt')).toThrow(/già occupato/);
+  });
+
+  it('builds a protocol block row with the params the site code returns', () => {
+    const calls: unknown[] = [];
+    const build = (type: string, settings: Record<string, unknown>, nested: Array<Record<string, unknown>>) => {
+      calls.push([type, settings, nested]);
+      return { rounds: settings.round };
+    };
+    const row = protocolBlockRow(
+      { protocollo: 'EMOM', round: 8, lavoro_secondi: 60, esercizi: [{ esercizio_id: 'e1', ripetizioni: 10 }, { esercizio_id: 'e2', secondi: 30, carico_kg: 20 }] },
+      3,
+      'EMOM',
+      (id) => `nome-${id}`,
+      build,
+    );
+    expect(row).toMatchObject({ exercise_id: 'e1', order_index: 3, sets: 1, sets_data: [], protocol_type: 'EMOM', protocol_name: 'EMOM' });
+    expect(row.protocol_params).toEqual({ rounds: 8, host_exercise_id: 'e1', protocol_name: 'EMOM' });
+    const [type, settings, nested] = calls[0] as [string, Record<string, unknown>, Array<Record<string, unknown>>];
+    expect(type).toBe('EMOM');
+    expect(settings).toMatchObject({ round: 8, lavoro: 60, reps: 10, durata: null, backoff: null });
+    expect(nested[0]).toMatchObject({ exercise_id: 'e1', name: 'nome-e1', mode: 'reps', reps: 10, load_mode: 'bodyweight' });
+    expect(nested[1]).toMatchObject({ exercise_id: 'e2', mode: 'seconds', duration_seconds: 30, load_mode: 'kg', weight: 20 });
+  });
+
+  it('rejects protocol blocks the Excel import would reject', () => {
+    const build = () => ({});
+    const block = (b: Record<string, unknown>) => () => protocolBlockRow(b as never, 0, 'X', () => 'n', build);
+    const ex = { esercizio_id: 'e1', ripetizioni: 5 };
+    expect(block({ protocollo: 'EMOM', esercizi: [{ esercizio_id: 'e1' }] })).toThrow(/ripetizioni o secondi/);
+    expect(block({ protocollo: 'RAMPING', esercizi: [ex, ex] })).toThrow(/un solo esercizio/);
+    expect(block({ protocollo: 'TOP_SET_BACKOFF', esercizi: [{ esercizio_id: 'e1' }] })).toThrow(/ripetizioni/);
+    expect(block({ protocollo: 'SUPERSET', esercizi: [ex] })).toThrow(/almeno 2/);
+    expect(block({ protocollo: 'AMRAP', esercizi: [ex] })).toThrow(/durata_minuti/);
+    expect(block({ protocollo: 'LADDER', esercizi: [ex] })).toThrow(/scala/);
+    expect(block({ protocollo: 'DEAD_LADDER', esercizi: [ex], scala: [1, 2] })).toThrow(/un solo numero/);
+    expect(block({ protocollo: 'EMOM', esercizi: [ex], back_off: { serie: 1, ripetizioni: 1, percentuale: 10 } })).toThrow(/back_off/);
   });
 
   it('reads client_id from a token payload', () => {
